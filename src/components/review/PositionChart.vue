@@ -40,13 +40,18 @@ const JUMP_RATIO = 1 // 相对上一有效均价跳变 >100% 视为飙升失真�
 const chartData = computed(() => {
   const dataMap = new Map<string, CalendarDay>()
   const barData: [string, number, string][] = []
+  // 失真点不塞 null，沿用上一有效均价，保证 step 线连续
   const lineData: [string, number | null][] = []
   const dates: string[] = []
-  const spikeDates = new Set<string>() // 记录被忽略的点，给 tooltip 用
+  const spikeDates = new Set<string>()
+  // 失真日底色标记区间：[起始日期, 结束日期]
+  const spikeMarks: [string, string][] = []
 
   let maxQty = 1
-  const prices: number[] = [] // 只收有效均价，飙升点不进，Y轴不会被撑爆
+  const prices: number[] = []
   let prevValidAvg: number | null = null
+  let lastDrawnAvg: number | null = null
+  let spikeStart: string | null = null
 
   props.data.forEach((d) => {
     dataMap.set(d.date, d)
@@ -57,26 +62,36 @@ const chartData = computed(() => {
 
     const avg = d.avgCost
     const jump = prevValidAvg && prevValidAvg > 0 ? Math.abs(avg - prevValidAvg) / prevValidAvg : 0
-    // 病态：均价非正（成本被冲成 0/负）或相对上一正常点跳变过大
     const invalid = avg <= 0 || jump > JUMP_RATIO
 
     if (invalid) {
+      if (!spikeStart) spikeStart = d.date
       spikeDates.add(d.date)
-      lineData.push([d.date, null])
-      // ⚠️ 不更新 prevValidAvg：后续点继续跟"飙升前"比，
-      //    连成一片的高位失真段会被整体忽略，直到均价回落到合理区间
+      lineData.push([d.date, lastDrawnAvg])
     } else {
-      lineData.push([d.date, Number(avg.toFixed(4))])
-      prices.push(avg)
+      if (spikeStart) {
+        spikeMarks.push([spikeStart, d.date])
+        spikeStart = null
+      }
+      const safe = Number(avg.toFixed(4))
+      lineData.push([d.date, safe])
+      prices.push(safe)
       prevValidAvg = avg
+      lastDrawnAvg = safe
     }
 
     barData.push([d.date, d.quantity, d.action || ''])
   })
 
+  // 收尾时仍处于失真段，闭合到最后一天
+  if (spikeStart && dates.length) {
+    spikeMarks.push([spikeStart, dates[dates.length - 1]])
+  }
+
   const minPrice = prices.length ? Math.min(...prices) : 0
   const maxPriceVal = prices.length ? Math.max(...prices) : 1
-  const pricePadding = (maxPriceVal - minPrice) * 0.15 || maxPriceVal * 0.01
+  let pad = (maxPriceVal - minPrice) * 0.15
+  if (!pad || pad < 1e-6) pad = maxPriceVal * 0.01 || 0.01
 
   return {
     dataMap,
@@ -84,13 +99,13 @@ const chartData = computed(() => {
     lineData,
     dates,
     spikeDates,
+    spikeMarks,
     maxQty: maxQty * 1.2,
-    adjustedMinPrice: Math.max(0, minPrice - pricePadding),
-    adjustedMaxPrice: maxPriceVal + pricePadding,
+    adjustedMinPrice: Math.max(0, minPrice - pad),
+    adjustedMaxPrice: maxPriceVal + pad,
   }
 })
 
-// 2. 视图配置层：纯配置组装，通过 Map.get() 实现 O(1) 极速查找
 const option = computed(() => {
   const {
     dataMap,
@@ -98,6 +113,7 @@ const option = computed(() => {
     lineData,
     dates,
     spikeDates,
+    spikeMarks,
     maxQty,
     adjustedMinPrice,
     adjustedMaxPrice,
@@ -113,7 +129,6 @@ const option = computed(() => {
         const lines = [`<strong>${date}</strong>`]
         lines.push(`持仓量: ${pt.quantity}`)
         if (pt.buyQty > 0) {
-          // ✅ ETF 优化：统一保留 4 位小数
           lines.push(`买入均价: ${pt.buyPrice.toFixed(4)}`)
           lines.push(`买入数量: ${pt.buyQty}`)
           lines.push(`买入次数: ${pt.buyCount}`)
@@ -132,11 +147,11 @@ const option = computed(() => {
       },
     },
     legend: { data: ['持仓量', '持仓均价'], top: 0 },
-    grid: { left: 70, right: 80, top: 40, bottom: 80 },
+    grid: { left: 70, right: 80, top: 52, bottom: 80 },
     xAxis: {
       type: 'category',
       data: dates,
-      axisLabel: { rotate: 45, fontSize: 10 },
+      axisLabel: { rotate: 45, fontSize: 10, hideOverlap: true },
       triggerEvent: true,
     },
     yAxis: [
@@ -149,29 +164,17 @@ const option = computed(() => {
       },
       {
         type: 'value',
-        name: '价格',
-        // ✅ ETF 优化：动态 min/max + 增加刻度密度
+        name: '均价',
         min: adjustedMinPrice,
         max: adjustedMaxPrice,
         splitNumber: 8,
-        axisLabel: {
-          formatter: (value: number) => value.toFixed(4),
-        },
+        splitLine: { show: true, lineStyle: { type: 'dashed', opacity: 0.25 } },
+        axisLabel: { formatter: (value: number) => value.toFixed(4) },
       },
     ],
     dataZoom: [
-      {
-        type: 'inside',
-        xAxisIndex: 0,
-        filterMode: 'none',
-      },
-      {
-        type: 'slider',
-        xAxisIndex: 0,
-        bottom: 10,
-        height: 20,
-        filterMode: 'none',
-      },
+      { type: 'inside', xAxisIndex: 0, filterMode: 'none' },
+      { type: 'slider', xAxisIndex: 0, bottom: 10, height: 20, filterMode: 'none' },
     ],
     series: [
       {
@@ -188,6 +191,29 @@ const option = computed(() => {
           borderRadius: [2, 2, 0, 0],
         },
         barMaxWidth: 60,
+        z: 1,
+        label: {
+          show: true,
+          position: 'top',
+          formatter: (p: { data: [string, number, string] }) => String(p.data[1]),
+          fontSize: 10,
+          color: '#6b7280',
+        },
+        labelLayout: { hideOverlap: true },
+        emphasis: { focus: 'series' },
+        // 成本失真日浅红底色标记
+        markArea: {
+          silent: true,
+          label: {
+            show: true,
+            position: 'insideTop',
+            formatter: '成本失真',
+            color: '#b91c1c',
+            fontSize: 10,
+          },
+          itemStyle: { color: 'rgba(239,68,68,0.10)' },
+          data: spikeMarks.map(([start, end]) => [{ xAxis: start }, { xAxis: end }]),
+        },
       },
       {
         name: '持仓均价',
@@ -195,11 +221,28 @@ const option = computed(() => {
         yAxisIndex: 1,
         step: 'end',
         data: lineData,
-        connectNulls: false,
+        connectNulls: true,
         lineStyle: { color: '#3b82f6', width: 2 },
         itemStyle: { color: '#3b82f6' },
         symbol: 'circle',
         symbolSize: 6,
+        showSymbol: true,
+        z: 3,
+        label: {
+          show: true,
+          position: 'top',
+          formatter: (p: { data: [string, number | null] }) => {
+            const date = p.data[0]
+            if (spikeDates.has(date)) return '失真'
+            const v = p.data[1]
+            return v === null ? '' : v.toFixed(4)
+          },
+          fontSize: 10,
+          color: '#3b82f6',
+          fontWeight: 500,
+        },
+        labelLayout: { hideOverlap: true },
+        emphasis: { focus: 'series' },
         areaStyle: {
           color: {
             type: 'linear',
@@ -218,7 +261,6 @@ const option = computed(() => {
   }
 })
 
-// 3. 交互层：逻辑大幅简化
 function onClick(params: ECElementEvent) {
   let date: string | undefined
 

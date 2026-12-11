@@ -119,6 +119,9 @@ const option = computed(() => {
     adjustedMaxPrice,
   } = chartData.value
 
+  // 数据点多时隐藏折线圆点，避免和标签挤在一起
+  const showLineSymbol = dates.length <= 40
+
   return {
     tooltip: {
       trigger: 'axis',
@@ -191,13 +194,20 @@ const option = computed(() => {
           borderRadius: [2, 2, 0, 0],
         },
         barMaxWidth: 60,
+        barMinWidth: 8,
         z: 1,
+        // 标签改为放在柱子中间
         label: {
           show: true,
-          position: 'top',
-          formatter: (p: { data: [string, number, string] }) => String(p.data[1]),
+          position: 'inside',
+          inside: 'center',
+          formatter: (p: { data: [string, number, string] }) => {
+            const v = p.data[1]
+            return v === 0 ? '' : String(v)
+          },
           fontSize: 10,
-          color: '#6b7280',
+          color: '#374151',
+          fontWeight: 500,
         },
         labelLayout: { hideOverlap: true },
         emphasis: { focus: 'series' },
@@ -225,12 +235,16 @@ const option = computed(() => {
         lineStyle: { color: '#3b82f6', width: 2 },
         itemStyle: { color: '#3b82f6' },
         symbol: 'circle',
-        symbolSize: 6,
-        showSymbol: true,
+        symbolSize: showLineSymbol ? 6 : 0,
+        showSymbol: showLineSymbol,
         z: 3,
+        // 标签改为放在右侧并倾斜，避免和柱子/折线点重叠
         label: {
           show: true,
-          position: 'top',
+          position: 'right',
+          rotate: 35,
+          distance: 6,
+          offset: [6, -4],
           formatter: (p: { data: [string, number | null] }) => {
             const date = p.data[0]
             if (spikeDates.has(date)) return '失真'
@@ -240,6 +254,9 @@ const option = computed(() => {
           fontSize: 10,
           color: '#3b82f6',
           fontWeight: 500,
+          backgroundColor: 'rgba(255,255,255,0.72)',
+          padding: [1, 2],
+          borderRadius: 2,
         },
         labelLayout: { hideOverlap: true },
         emphasis: { focus: 'series' },

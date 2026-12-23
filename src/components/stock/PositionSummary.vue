@@ -2,9 +2,7 @@
   <div class="mt-4 space-y-3 rounded-lg border p-4 sm:p-5">
     <h3 class="text-base font-semibold">
       持仓统计
-      <Button size="icon-sm" variant="outline" @click="$emit('showPriceCalc')">
-        <InfoIcon />
-      </Button>
+      <Calculator class="text-muted-foreground inline size-5" @click="$emit('showPriceCalc')" />
     </h3>
 
     <div class="grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -129,7 +127,7 @@
 </template>
 
 <script setup lang="ts">
-import { Info } from 'lucide-vue-next'
+import { Info, Calculator } from 'lucide-vue-next'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'

@@ -83,6 +83,7 @@
                 }
               "
               @show-daily-fees="dailyFeesDialogVisible = true"
+              @show-price-calc="priceCalcDialogVisible = true"
             />
           </TransactionTable>
 
@@ -223,6 +224,10 @@
       :stock="currentStock"
       :fee-settings="effectiveFeeSettings"
     />
+    <PriceCalculatorModal
+      :visible="priceCalcDialogVisible"
+      @close="priceCalcDialogVisible = false"
+    />
   </div>
 </template>
 
@@ -261,7 +266,8 @@ import DailyFeesDialog from './dialogs/DailyFeesDialog.vue'
 import ConfirmDialog from './dialogs/ConfirmDialog.vue'
 import ImportDialog from './dialogs/ImportDialog.vue'
 import ProfitCalculatorDialog from './dialogs/ProfitCalculatorDialog.vue'
-import PartialProfitDialog from './dialogs/PartialProfitDialog.vue' 
+import PartialProfitDialog from './dialogs/PartialProfitDialog.vue'
+import PriceCalculatorModal from './dialogs/PriceCalculatorModal.vue'
 import TradingCalendar from '@/components/review/TradingCalendar.vue'
 import TradingStepChart from '@/components/review/TradingStepChart.vue'
 import PositionChart from '@/components/review/PositionChart.vue'
@@ -275,6 +281,7 @@ const calc = useStockCalculator({ stocks, feeSettings, saveData, recalculateAllS
 const importDialogVisible = ref(false)
 const dialogOpen = ref(false)
 const calcDialogOpen = ref(false)
+const priceCalcDialogVisible = ref(false)
 function showSelectProfit() {
   dialogOpen.value = true
 }

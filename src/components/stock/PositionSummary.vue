@@ -1,6 +1,11 @@
 <template>
   <div class="mt-4 space-y-3 rounded-lg border p-4 sm:p-5">
-    <h3 class="text-base font-semibold">持仓统计</h3>
+    <h3 class="text-base font-semibold">
+      持仓统计
+      <Button size="icon-sm" variant="outline" @click="$emit('showPriceCalc')">
+        <InfoIcon />
+      </Button>
+    </h3>
 
     <div class="grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
       <div class="flex items-center justify-between gap-2">
@@ -141,6 +146,7 @@ defineProps<{
 const emit = defineEmits<{
   'update:modelValue': [value: number]
   showDailyFees: []
+  showPriceCalc: []
 }>()
 
 function formatCurrency(v: number | undefined, fix = 2): string {

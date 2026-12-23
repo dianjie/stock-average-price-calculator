@@ -133,8 +133,8 @@
           <template v-if="mode === 'compare'">
             <div class="space-y-2 text-center">
               <div class="flex items-center justify-center gap-2">
-                <TrendingUp v-if="diff > 0" class="h-6 w-6 text-red-500" />
-                <TrendingDown v-else-if="diff < 0" class="h-6 w-6 text-green-500" />
+                <TrendingUp v-if="(diff ?? 0) > 0" class="h-6 w-6 text-red-500" />
+                <TrendingDown v-else-if="(diff ?? 0) < 0" class="h-6 w-6 text-green-500" />
                 <Minus v-else class="text-muted-foreground h-6 w-6" />
                 <span class="text-2xl font-bold" :class="resultTextClass">{{ diffText }}</span>
               </div>
@@ -272,8 +272,7 @@ const percent = computed(() => {
 })
 
 const diffText = computed(() => {
-  if (diff.value === null) return ''
-  const d = diff.value
+  const d = diff.value ?? 0
   if (d > 0) return `+${d.toFixed(3)} 元`
   if (d < 0) return `${d.toFixed(3)} 元`
   return '0.000 元'

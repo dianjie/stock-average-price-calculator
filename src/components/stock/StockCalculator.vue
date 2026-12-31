@@ -226,6 +226,9 @@
     />
     <PriceCalculatorModal
       :visible="priceCalcDialogVisible"
+      :stock-stats="currentStats"
+      :fee-settings="effectiveFeeSettings"
+      :stock="currentStock"
       @close="priceCalcDialogVisible = false"
     />
   </div>

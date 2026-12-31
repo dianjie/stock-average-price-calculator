@@ -13,7 +13,7 @@
         }}</span>
       </div>
       <!-- <div class="flex items-center justify-between gap-2">
-        <span class="text-muted-foreground shrink-0 text-xs">平均成本</span>
+        <span class="text-muted-foreground shrink-0 text-xs">买入均价</span>
         <span class="text-right font-semibold tabular-nums">{{
           formatCurrency(stats.averageCost, 3)
         }}</span>
@@ -52,22 +52,6 @@
           @update:model-value="(v: string | number) => emit('update:modelValue', Number(v))"
         />
       </div>
-      <!-- <div class="flex items-center justify-between gap-2">
-        <span class="text-muted-foreground inline-flex shrink-0 items-center gap-0.5 text-xs">
-          回本价格
-          <TooltipProvider :delay-duration="200">
-            <Tooltip>
-              <TooltipTrigger class="inline-flex cursor-help">
-                <Info class="text-muted-foreground size-3" />
-              </TooltipTrigger>
-              <TooltipContent class="max-w-56"> 考虑历史已实现盈亏后的实际回本价 </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </span>
-        <span class="text-right font-bold text-red-500 tabular-nums">{{
-          formatCurrency(stats.breakEvenPrice, 3)
-        }}</span>
-      </div> -->
       <div class="flex items-center justify-between gap-2">
         <span class="text-muted-foreground shrink-0 text-xs">持仓盈亏</span>
         <span
@@ -100,17 +84,6 @@
           </TooltipProvider>
         </div>
       </div>
-      <!-- <div class="flex items-center justify-between gap-2">
-        <span class="text-muted-foreground shrink-0 text-xs">已实现盈亏</span>
-        <span
-          :class="[
-            'text-right font-semibold tabular-nums',
-            stats.realizedProfit >= 0 ? 'text-red-500' : 'text-green-500',
-          ]"
-        >
-          {{ formatCurrency(stats.realizedProfit) }}
-        </span>
-      </div> -->
       <div class="flex items-center justify-between gap-2">
         <span class="text-muted-foreground shrink-0 text-xs">盈亏百分比</span>
         <span
